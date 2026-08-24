@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="./vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true"
+>
+    <testsuites>
+        <testsuite name="Unit">
+            <directory>tests/Unit</directory>
+        </testsuite>
+        <testsuite name="Feature">
+            <directory>tests/Feature</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>app</directory>
+        </include>
+    </source>
+    <php>
+        <env name="APP_ENV" value="testing"/>
+        <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <env name="BCRYPT_ROUNDS" value="4"/>
+        <env name="CACHE_STORE" value="array"/>
+        <!-- In-memory SQLite: tests need zero external infra (no Postgres/MySQL
+             container required) and run fast. Docker/production use MySQL --
+             see docker-compose.yml. -->
+        <env name="DB_CONNECTION" value="sqlite"/>
+        <env name="DB_DATABASE" value=":memory:"/>
+        <env name="MAIL_MAILER" value="array"/>
+        <env name="PULSE_ENABLED" value="false"/>
+        <!-- sync means queued listeners (DispatchCashbackPayout) run immediately
+             in-process during tests, so a feature test can assert on the
+             resulting Payout row without needing a real queue worker. Tests
+             that want to assert *queueing* behaviour itself use Queue::fake(). -->
+        <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="SESSION_DRIVER" value="array"/>
+        <env name="TELESCOPE_ENABLED" value="false"/>
+        <!-- Fake key: every Paystack HTTP call in the test suite is intercepted
+             via Http::fake(), so this never reaches the real API. -->
+        <env name="PAYSTACK_SECRET_KEY" value="sk_test_fake_key_for_tests"/>
+        <env name="CASHBACK_AMOUNT_KOBO" value="30000"/>
+    </php>
+</phpunit>
