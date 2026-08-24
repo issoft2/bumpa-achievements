@@ -1,0 +1,55 @@
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: bumpa
+      MYSQL_USER: bumpa
+      MYSQL_PASSWORD: bumpa
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3306:3306"
+    volumes:
+      - bumpa_dbdata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "bumpa", "-pbumpa"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/var/www/html
+    command: >
+      sh -c "php artisan key:generate --force &&
+             php artisan migrate --force &&
+             php artisan db:seed --force &&
+             php artisan serve --host=0.0.0.0 --port=8000"
+
+  # Processes the queued cashback-payout listener (see
+  # app/Listeners/DispatchCashbackPayout.php). Uses the `database` queue
+  # driver, so no separate broker (Redis etc.) is needed -- one less moving
+  # part for an assessment of this size.
+  worker:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - .:/var/www/html
+    command: >
+      sh -c "until php artisan migrate:status > /dev/null 2>&1; do sleep 2; done &&
+             php artisan queue:work --tries=3 --backoff=10,30,60"
+
+volumes:
+  bumpa_dbdata:
