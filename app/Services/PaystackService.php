@@ -13,12 +13,17 @@ use RuntimeException;
  */
 class PaystackService
 {
-    public function __construct(
-        private readonly string $secretKey = '',
-        private readonly string $baseUrl = '',
-    ) {
-        $this->secretKey = $secretKey ?: config('services.paystack.secret');
-        $this->baseUrl = $baseUrl ?: config('services.paystack.base_url');
+    private readonly string $secretKey;
+
+    private readonly string $baseUrl;
+
+    public function __construct(?string $secretKey = null, ?string $baseUrl = null)
+    {
+        // Not constructor-promoted: promotion assigns the property once
+        // already, so reassigning it below (to fall back to config()) would
+        // try to write to a readonly property a second time and fatal.
+        $this->secretKey = $secretKey ?? config('services.paystack.secret');
+        $this->baseUrl = $baseUrl ?? config('services.paystack.base_url');
     }
 
     /**

@@ -23,7 +23,7 @@
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="CACHE_STORE" value="array"/>
         <!-- In-memory SQLite: tests need zero external infra (no Postgres/MySQL
-             container required) and run fast. Docker/production use MySQL --
+             container required) and run fast. Docker/production use MySQL instead,
              see docker-compose.yml. -->
         <env name="DB_CONNECTION" value="sqlite"/>
         <env name="DB_DATABASE" value=":memory:"/>

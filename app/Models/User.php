@@ -47,16 +47,18 @@ class User extends Authenticatable
 
     public function achievements(): BelongsToMany
     {
+        // No ->withTimestamps() here: the pivot tables only have an
+        // `unlocked_at` column, not created_at/updated_at. Calling
+        // withTimestamps() at all (even as withTimestamps(false)) turns
+        // pivot timestamp tracking ON in Laravel -- there's no "off" argument.
         return $this->belongsToMany(Achievement::class, 'user_achievement')
-            ->withPivot('unlocked_at')
-            ->withTimestamps(false);
+            ->withPivot('unlocked_at');
     }
 
     public function badges(): BelongsToMany
     {
         return $this->belongsToMany(Badge::class, 'user_badge')
-            ->withPivot('unlocked_at')
-            ->withTimestamps(false);
+            ->withPivot('unlocked_at');
     }
 
     public function payouts(): HasMany

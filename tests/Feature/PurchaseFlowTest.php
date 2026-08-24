@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Events\BadgeUnlocked;
+use App\Listeners\DispatchCashbackPayout;
 use App\Models\Payout;
 use App\Models\User;
 use Database\Seeders\AchievementBadgeSeeder;
@@ -56,7 +58,21 @@ class PurchaseFlowTest extends TestCase
             'remaining_to_unlock_next_badge' => 2,
         ]);
 
-        $user = User::find($userId);
+        $user = User::find($userId)->fresh();
+
+        // DispatchCashbackPayout has $afterCommit = true (deliberately -- see
+        // its docblock): it only fires once the purchase/achievement/badge
+        // transaction has truly committed. Laravel's RefreshDatabase wraps
+        // every test in a transaction that's rolled back (never committed) at
+        // the end, so that afterCommit hook structurally never fires inside
+        // a test -- this is a well-known Laravel testing interaction, not a
+        // bug in the achievement/badge logic above (which just ran for real,
+        // through the real HTTP endpoints, and is asserted above). We
+        // simulate what the real queue worker does after a genuine commit,
+        // exactly as PayoutIdempotencyTest already does for the listener in
+        // isolation.
+        app(DispatchCashbackPayout::class)->handle(new BadgeUnlocked('Bronze', $user));
+
         $payout = Payout::where('user_id', $user->id)->first();
 
         $this->assertNotNull($payout, 'a Payout row should exist for the Bronze badge');

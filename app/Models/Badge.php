@@ -33,7 +33,6 @@ class Badge extends Model
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'user_badge')
-            ->withPivot('unlocked_at')
-            ->withTimestamps(false);
+            ->withPivot('unlocked_at');
     }
 }
